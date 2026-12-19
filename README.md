@@ -27,6 +27,10 @@ The panel never writes memories. Writing stays with agents, through MCP.
 - Herdr (tested on 0.1.17, macOS) and a layout you can edit (a clone of a built-in one).
 - `aql` at `~/.local/bin/aql` on each machine you use it on, set up so that `aql briefing` works
   from a shell (it reads `~/.config/aql/client.env` itself). Tested with 0.9.28.
+- On Windows: `aql.exe` at `%USERPROFILE%\.local\bin\aql.exe`, and Git for Windows in
+  `C:\Program Files\Git`. The panel starts `aql.exe` through Git's `env.exe`, because `aql` needs
+  `HOME` and Windows doesn't set it. Remote spaces on a Windows machine
+  and folders on a network share (`\\server\share`) aren't supported.
 
 ## Install
 
@@ -45,13 +49,15 @@ Read ~/.config/herdr-app/AGENTS.md, then add this mod and patch my current layou
 ```
 
 This copies `mods/aql/` to `~/.config/herdr-app/mods/aql/` (or `$HERDR_APP_HOME/mods/aql/`).
-Herdr reloads it within a second.
+Herdr reloads it within a second. The script needs `rsync`. On Windows, copy the `mods/aql` folder
+there yourself.
 
 Then add the toggle, the panel column and the keys to your layout. See
 [layout-patch.md](layout-patch.md). Once that's done:
 
 - `⌘⇧A` in the patched layout shows or hides the panel.
 - `⌘⇧A` in any other layout opens the panel as a pane.
+- On Windows the key is `Ctrl+Shift+A`.
 
 ## How the scope is chosen
 

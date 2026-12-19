@@ -115,3 +115,28 @@ test("Final (declined-to-judge): an action that succeeds without JSON is still a
   const f = fakeExec(() => ({ code: 0, stdout: "pinned 01ABC\n", stderr: "" }));
   assert.deepEqual(await createAql({ exec: f.exec, on: null }).pin("p", "X"), { ok: true, data: null });
 });
+
+test("on Windows aql.exe starts through Git's env with HOME set, and no sh", async () => {
+  const f = fakeExec(ok({ hits: [] }));
+  await createAql({ exec: f.exec, on: null, winHome: "C:\\Users\\k" }).retrieve("p", "a b & calc");
+  assert.equal(f.calls.length, 1);
+  assert.match(f.calls[0].command, /env\.exe$/);
+  assert.deepEqual(f.calls[0].args, ["HOME=C:/Users/k", "MSYS_NO_PATHCONV=1", "C:/Users/k/.local/bin/aql.exe", "retrieve", "a b & calc ", "--project", "p", "--json", "--top-k", "10"]);
+});
+
+test("a Windows computer still runs a remote machine's aql the usual way", async () => {
+  const f = fakeExec(ok({}));
+  await createAql({ exec: f.exec, on: "dev", winHome: "C:\\Users\\k" }).briefing("p");
+  assert.equal(f.calls.find((c) => c.command).command, "/home/k/.local/bin/aql");
+});
+
+test("on Windows a project name Git's env would expand is refused, and a search is kept whole", async () => {
+  const f = fakeExec(ok({}));
+  const aql = createAql({ exec: f.exec, on: null, winHome: "C:\\Users\\k" });
+  for (const P of ["@args.txt", "@args.txt\u00a0", "p\r--flag", "p x\r--flag", "p\v--flag", "*", "{a,b}", "it's"]) assert.equal((await aql.handoffs(P)).ok, false);
+  assert.equal(f.calls.length, 0);
+  await aql.retrieve("p", "@args.txt");
+  assert.equal(f.calls[0].args[4], "@args.txt ");
+  await aql.retrieve("p", "a\r--flag");
+  assert.equal(f.calls[1].args[4], "a --flag ");
+});
