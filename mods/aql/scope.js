@@ -4,9 +4,12 @@
 const NONE = { project: null, via: null, path: null };
 
 export async function resolveScope(cwd, readText) {
-  // A Windows folder: "C:\a\b", or on a share, "\\server\share\a". Its root isn't a folder name.
-  const win = /^([A-Za-z]:|[\\/]{2}[^\\/]+[\\/][^\\/]+)(?=[\\/]|$)/.exec(cwd ?? "");
-  const root = win ? win[1].replaceAll("\\", "/") : "";
+  // Never read a network share ("\\server\share"): a terminal's output can set its folder, and
+  // Windows would send the person's credentials to that server.
+  if (/^[\\/]{2}/.test(cwd ?? "")) return NONE;
+  // A Windows folder: "C:\a\b". The drive isn't a folder name.
+  const win = /^([A-Za-z]:)(?=[\\/]|$)/.exec(cwd ?? "");
+  const root = win ? win[1] : "";
   const parts = (win ? cwd.slice(root.length).split(/[\\/]/) : String(cwd ?? "").split("/")).filter(Boolean);
   if (!cwd || !parts.length) return NONE;
   for (let n = parts.length; n >= 0; n--) {

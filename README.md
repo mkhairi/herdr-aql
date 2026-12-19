@@ -29,7 +29,8 @@ The panel never writes memories. Writing stays with agents, through MCP.
   from a shell (it reads `~/.config/aql/client.env` itself). Tested with 0.9.28.
 - On Windows: `aql.exe` at `%USERPROFILE%\.local\bin\aql.exe`, and Git for Windows in
   `C:\Program Files\Git`. The panel starts `aql.exe` through Git's `env.exe`, because `aql` needs
-  `HOME` and Windows doesn't set it. Remote spaces on a Windows machine aren't supported.
+  `HOME` and Windows doesn't set it. Remote spaces on a Windows machine
+  and folders on a network share (`\\server\share`) aren't supported.
 
 ## Install
 
