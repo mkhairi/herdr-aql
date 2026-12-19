@@ -20,6 +20,13 @@ In `<layout>.json`:
      "children": [ { "id": "aql", "type": "block", "content": {"mod": "aql", "props": {"role": "panel"}} } ] }
    ```
 
+If the layout's Files and Changes panels have `"bare": true` (a clone of `main` does), match them:
+
+- Add `"bare": true` to the `props` of both `aql` blocks. It drops the panel's border, rounded
+  corners and background, and the line under the toggle.
+- Add `"padding": [1, 0]` to `aql-panel`, as on `panel`.
+- In `options.pane_gaps.set`, copy each size's `panel` entry to `aql-panel`.
+
 In `~/.config/herdr-app/keys.json` (backup: `keys.json.bak-aql`):
 
 - `global."cmd-shift-a"`: `{"command": "pane.split", "args": {"direction": "right", "mod": "aql"}}`

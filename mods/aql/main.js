@@ -214,18 +214,28 @@ export default class Aql extends View {
       .child(div().id("aql-body").flex_1().min_h(0).overflow_y_scrollbar().when(Boolean(this.error), (el) => el.opacity(0.5)).child(this.body(t)));
     // A pane already has Herdr's frame; the panel draws its own, like the Files and Changes panels.
     if (this.role !== "panel") return content.id("aql").track_focus(this.handle).size_full().bg(t.background);
-    return v_flex().id("aql").track_focus(this.handle).size_full().min_h(0).rounded(10).overflow_hidden()
-      .bg(t.background).border_1().border_color(t.border).text_color(t.foreground).text_size(13)
-      .child(h_flex().h(42).flex_none().px(14).gap(8).items_center().border_b(1).border_color(t.border)
-        .child(div().font_semibold().child("AQL"))
-        .child(div().flex_1().min_w(0).truncate().text_right().text_size(12).text_color(t.dim).child(this.on ?? here())))
+    // props.bare, as theirs: no frame, so the layout's surface shows through.
+    const bare = blockProps()?.bare === true;
+    return v_flex().id("aql").track_focus(this.handle).size_full().min_h(0).overflow_hidden()
+      .when(!bare, (el) => el.rounded(10).bg(t.background).border_1().border_color(t.border))
+      .text_color(t.foreground).text_size(13)
+      .child(h_flex().h(bare ? 32 : 42).flex_none().px(14).gap(8).items_center()
+        .when(bare, (el) => el.text_size(12.5))
+        .when(!bare, (el) => el.border_b(1).border_color(t.border))
+        .child((bare ? div().font_medium() : div().font_semibold()).child("AQL"))
+        .child(div().flex_1().min_w(0).truncate().text_right().text_size(bare ? 12.5 : 12).text_color(t.dim).child(this.on ?? here())))
       .child(content);
   }
 
   renderToggle(t) {
     const node = find(layout(), PANEL), on = Boolean(node && !node.hidden);
-    return h_flex().size_full().pr(10).items_center().justify_end().bg(t.chrome).border_b(1).border_color(t.border)
-      .child(h_flex().id("aql-toggle").h(26).px(8).gap(5).flex_none().items_center().rounded(6).text_size(12)
+    // props.bare: no line under it, and the size and place of the Files and Changes buttons.
+    const bare = blockProps()?.bare === true;
+    return h_flex().size_full().justify_end().bg(t.chrome)
+      .when(bare, (el) => el.items_end().pb(3.5))
+      .when(!bare, (el) => el.items_center().pr(10).border_b(1).border_color(t.border))
+      .child(h_flex().id("aql-toggle").h(bare ? 28 : 26).px(bare ? 9 : 8).gap(bare ? 6 : 5).flex_none().items_center()
+        .rounded(bare ? 7 : 6).text_size(bare ? 12.5 : 12)
         .bg(on ? t.selected : t.chrome).text_color(on ? t.foreground : t.muted)
         .tooltip(this.dot ? "An agent left a handoff here" : "AQL memory for this project")
         .cursor_pointer().hover((s) => s.bg(t.hover)).on_mouse_down("left", stop)
