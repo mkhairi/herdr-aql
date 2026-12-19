@@ -4,9 +4,10 @@
 const NONE = { project: null, via: null, path: null };
 
 export async function resolveScope(cwd, readText) {
-  // Never read a network share ("\\server\share"): a terminal's output can set its folder, and
+  // Never read a network share ("\\server\share"), nor "\server\share", which becomes one after the
+  // "/" put before it below: a terminal's output can set its folder, and
   // Windows would send the person's credentials to that server.
-  if (/^[\\/]{2}/.test(cwd ?? "")) return NONE;
+  if (/^(\\|\/[\\/])/.test(cwd ?? "")) return NONE;
   // A Windows folder: "C:\a\b". The drive isn't a folder name.
   const win = /^([A-Za-z]:)(?=[\\/]|$)/.exec(cwd ?? "");
   const root = win ? win[1] : "";

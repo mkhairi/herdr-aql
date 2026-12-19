@@ -133,8 +133,10 @@ test("a Windows computer still runs a remote machine's aql the usual way", async
 test("on Windows a project name Git's env would expand is refused, and a search is kept whole", async () => {
   const f = fakeExec(ok({}));
   const aql = createAql({ exec: f.exec, on: null, winHome: "C:\\Users\\k" });
-  for (const P of ["@args.txt", "@args.txt\u00a0", "*", "{a,b}", "it's"]) assert.equal((await aql.handoffs(P)).ok, false);
+  for (const P of ["@args.txt", "@args.txt\u00a0", "p\r--flag", "p x\r--flag", "p\v--flag", "*", "{a,b}", "it's"]) assert.equal((await aql.handoffs(P)).ok, false);
   assert.equal(f.calls.length, 0);
   await aql.retrieve("p", "@args.txt");
   assert.equal(f.calls[0].args[4], "@args.txt ");
+  await aql.retrieve("p", "a\r--flag");
+  assert.equal(f.calls[1].args[4], "a --flag ");
 });

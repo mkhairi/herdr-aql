@@ -8,9 +8,11 @@ const lastLine = (s) => String(s ?? "").trim().split("\n").pop() ?? "";
 // Windows sets no HOME, and aql finds its config through it. Git's env sets it without a shell, so
 // a search's text is never parsed as a command. MSYS_NO_PATHCONV keeps "/text" from becoming a path.
 const GIT_ENV = "C:/Program Files/Git/usr/bin/env.exe";
-// Git's programs expand an unquoted "@file", glob or quote into other arguments, and a project name
-// can come from a cloned repo's .aql-scope. An argument with a space is quoted and stays whole.
-const expands = (arg) => !/[ \t]/.test(arg) && /^[@~]|[*?[\]{}'"]/.test(arg);
+// Git's programs expand an unquoted "@file", glob or quote into other arguments, and split at
+// control characters. A project name can come from a cloned repo's .aql-scope. An argument with a
+// space is quoted and stays whole.
+const CONTROL = /[\x00-\x1f\x7f]/;
+const expands = (arg) => CONTROL.test(arg) || (!arg.includes(" ") && /^[@~]|[*?[\]{}'"]/.test(arg));
 
 // winHome: the home folder when this computer runs Windows, else null. Other machines use `sh`.
 export function createAql({ exec, on, winHome = null }) {
@@ -34,7 +36,7 @@ export function createAql({ exec, on, winHome = null }) {
     try {
       if (win) {
         const bad = args.find(expands);
-        if (bad) return { ok: false, kind: "failed", error: `Can't pass ${bad} to aql on Windows: rename the project without @ ~ * ? [ ] { } or quotes` };
+        if (bad) return { ok: false, kind: "failed", error: `Can't pass ${JSON.stringify(bad)} to aql on Windows: rename the project without @ ~ * ? [ ] { }, quotes or control characters` };
         path = GIT_ENV;
         args = [`HOME=${win}`, "MSYS_NO_PATHCONV=1", `${win}/.local/bin/aql.exe`, ...args];
       } else path = await aqlPath();
@@ -67,7 +69,7 @@ export function createAql({ exec, on, winHome = null }) {
     dying: (P) => scoped(P, "dying"),
     retention: (P) => scoped(P, "retention"),
     pending: (P) => scoped(P, "pending"),
-    retrieve: (P, q) => call(["retrieve", win ? `${q} ` : q, "--project", P, "--json", "--top-k", "10"]),
+    retrieve: (P, q) => call(["retrieve", win ? `${q.replace(/[\x00-\x1f\x7f]/g, " ")} ` : q, "--project", P, "--json", "--top-k", "10"]),
     doctor: () => call(["doctor", "--json"], 60000),
     pin: (P, id) => act(P, "pin", id),
     unpin: (P, id) => act(P, "unpin", id),

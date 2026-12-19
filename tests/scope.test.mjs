@@ -55,6 +55,6 @@ test("a Windows folder without a file falls back to its name; a drive root has n
 
 test("a network share or device path is never read", async () => {
   const never = async (p) => { throw new Error(`read ${p}`); };
-  for (const cwd of ["\\\\srv\\share\\a", "//srv/share/a", "\\\\?\\C:\\a", "\\\\.\\pipe\\a"])
+  for (const cwd of ["\\\\srv\\share\\a", "//srv/share/a", "\\srv\\share\\a", "/\\srv\\share\\a", "\\\\?\\C:\\a", "\\\\.\\pipe\\a"])
     assert.equal((await resolveScope(cwd, never)).project, null);
 });
