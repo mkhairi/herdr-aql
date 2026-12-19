@@ -4,10 +4,13 @@
 const NONE = { project: null, via: null, path: null };
 
 export async function resolveScope(cwd, readText) {
-  const parts = String(cwd ?? "").split("/").filter(Boolean);
+  // A Windows folder: "C:\a\b", or on a share, "\\server\share\a". Its root isn't a folder name.
+  const win = /^([A-Za-z]:|[\\/]{2}[^\\/]+[\\/][^\\/]+)(?=[\\/]|$)/.exec(cwd ?? "");
+  const root = win ? win[1].replaceAll("\\", "/") : "";
+  const parts = (win ? cwd.slice(root.length).split(/[\\/]/) : String(cwd ?? "").split("/")).filter(Boolean);
   if (!cwd || !parts.length) return NONE;
   for (let n = parts.length; n >= 0; n--) {
-    const path = `/${parts.slice(0, n).join("/")}${n ? "/" : ""}.aql-scope`;
+    const path = `${root}/${parts.slice(0, n).join("/")}${n ? "/" : ""}.aql-scope`;
     // readText gives null for a missing file; a rejection is a real failure (an unreachable
     // machine), and guessing the folder name then would show the wrong project as if right.
     const text = await readText(path);

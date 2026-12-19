@@ -42,3 +42,17 @@ test("Final #6: a failed read is an error, not a folder-name scope", async () =>
   const failing = async () => { throw new Error("machine unreachable"); };
   await assert.rejects(resolveScope("/a/b", failing), /machine unreachable/);
 });
+
+test("a Windows folder finds the nearest .aql-scope", async () => {
+  const r = await resolveScope("C:\\Users\\k\\dev\\app", reader({ "C:/Users/k/dev/.aql-scope": "windows\r\n" }));
+  assert.deepEqual(r, { project: "windows", via: "file", path: "C:/Users/k/dev/.aql-scope" });
+});
+
+test("a Windows folder without a file falls back to its name; a drive root has none", async () => {
+  assert.equal((await resolveScope("C:\\x\\nodedb\\", reader({}))).project, "nodedb");
+  assert.equal((await resolveScope("C:\\", reader({}))).project, null);
+});
+
+test("a network share is read from its own root", async () => {
+  assert.equal((await resolveScope("\\\\srv\\share\\a", reader({ "//srv/share/.aql-scope": "team" }))).project, "team");
+});

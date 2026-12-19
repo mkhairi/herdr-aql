@@ -5,9 +5,15 @@
 
 const lastLine = (s) => String(s ?? "").trim().split("\n").pop() ?? "";
 
-export function createAql({ exec, on }) {
+// Windows sets no HOME, and aql finds its config through it. Git's env sets it without a shell, so
+// a search's text is never parsed as a command. MSYS_NO_PATHCONV keeps "/text" from becoming a path.
+const GIT_ENV = "C:/Program Files/Git/usr/bin/env.exe";
+
+// winHome: the home folder when this computer runs Windows, else null. Other machines use `sh`.
+export function createAql({ exec, on, winHome = null }) {
   let home = null;
-  const where = on ?? "this Mac";
+  const win = !on && winHome ? winHome.replaceAll("\\", "/") : null;
+  const where = on ?? (win ? "this PC" : "this Mac");
   const missing = { ok: false, kind: "missing", error: `aql isn't installed on ${where}` };
 
   // The machine's own home: a remote machine's isn't this Mac's.
@@ -23,7 +29,10 @@ export function createAql({ exec, on }) {
   async function call(args, timeout = 30000, action = false) {
     let path, r;
     try {
-      path = await aqlPath();
+      if (win) {
+        path = GIT_ENV;
+        args = [`HOME=${win}`, "MSYS_NO_PATHCONV=1", `${win}/.local/bin/aql.exe`, ...args];
+      } else path = await aqlPath();
     } catch (e) {
       return { ok: false, kind: "machine", error: `Couldn't reach ${where}: ${e?.message ?? e}` };
     }
@@ -31,7 +40,7 @@ export function createAql({ exec, on }) {
       r = await exec(path, args, { on, timeout });
     } catch (e) {
       if (/time/i.test(String(e?.message ?? e))) return { ok: false, kind: "timeout", error: `aql timed out on ${where}` };
-      return missing;
+      return win ? { ok: false, kind: "missing", error: `Couldn't start ${GIT_ENV} (Git for Windows): ${e?.message ?? e}` } : missing;
     }
     if (r.code === 127) return missing;
     if (r.code !== 0) {

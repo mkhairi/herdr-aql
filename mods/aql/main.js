@@ -3,7 +3,7 @@
 // dialog; none, a pane. Views only: the logic lives in scope.js, model.js and aql.js.
 import { View, div, svg } from "gpui-kit";
 import { v_flex, h_flex, InputState, Input } from "gpui-base";
-import { exec, run, spaces, agents, focused, shared, setShared, theme, layout, openOverlay, closeOverlay, nextCommand, readTextFile, props as blockProps } from "herdr";
+import { exec, run, spaces, agents, focused, shared, setShared, theme, layout, openOverlay, closeOverlay, nextCommand, readTextFile, home, props as blockProps } from "herdr";
 import { resolveScope } from "./scope.js";
 import { splitHandoffs, hasDot, liveDying, ago, handText, handTarget, nextPlace, pasteSteps, nextAgent, freshTabs, belowCold, mergeDecay } from "./model.js";
 import { createAql } from "./aql.js";
@@ -25,10 +25,14 @@ function find(node, id) {
   return null;
 }
 
+// This computer's home when it runs Windows, else null.
+const winHome = () => (/^[A-Za-z]:[\\/]/.test(home()) ? home() : null);
+const here = () => (winHome() ? "this PC" : "this Mac");
+
 // One aql client per machine, so each machine's home is looked up once.
 const clients = new Map();
 const aqlOn = (on) => {
-  if (!clients.has(on)) clients.set(on, createAql({ exec, on }));
+  if (!clients.has(on)) clients.set(on, createAql({ exec, on, winHome: winHome() }));
   return clients.get(on);
 };
 
@@ -119,7 +123,7 @@ export default class Aql extends View {
       } catch (e) {
         // Not the folder name: an unreadable scope must not look like a real one.
         this.scope = null; this.dot = false;
-        this.error = { kind: "machine", error: `Couldn't read this folder's .aql-scope on ${w.on ?? "this Mac"}: ${e?.message ?? e}` };
+        this.error = { kind: "machine", error: `Couldn't read this folder's .aql-scope on ${w.on ?? here()}: ${e?.message ?? e}` };
         return;
       }
       const P = this.scope.project;
@@ -183,8 +187,7 @@ export default class Aql extends View {
     const target = handTarget(focused(), agents(), this.lastAgent);
     if (target.error) return;
     const text = handText({ project: this.scope.project, ...item });
-    const r = await exec("sh", ["-c", 'printf %s "$1" | pbcopy', "sh", text]).catch(() => ({ code: 1 }));
-    if (r.code !== 0) { this.notice = { ok: false, text: "Couldn't copy to the clipboard" }; cx.notify(); return; }
+    try { cx.write_to_clipboard(text); } catch { this.notice = { ok: false, text: "Couldn't copy to the clipboard" }; cx.notify(); return; }
     for (const [name, args] of pasteSteps(target.terminal)) run(name, args);
     this.notice = { ok: true, text: "Pasted into the agent's prompt — review it, then press Enter" };
     cx.notify();
@@ -215,7 +218,7 @@ export default class Aql extends View {
       .bg(t.background).border_1().border_color(t.border).text_color(t.foreground).text_size(13)
       .child(h_flex().h(42).flex_none().px(14).gap(8).items_center().border_b(1).border_color(t.border)
         .child(div().font_semibold().child("AQL"))
-        .child(div().flex_1().min_w(0).truncate().text_right().text_size(12).text_color(t.dim).child(this.on ?? "this Mac")))
+        .child(div().flex_1().min_w(0).truncate().text_right().text_size(12).text_color(t.dim).child(this.on ?? here())))
       .child(content);
   }
 
@@ -241,7 +244,7 @@ export default class Aql extends View {
     return v_flex().gap(2).flex_none()
       .child(h_flex().gap(6).items_center()
         .child(div().text_size(14).text_color(t.foreground).child(s.project))
-        .child(label(t, `· ${this.on ?? "this Mac"}${b ? ` · ${b.total} objects` : ""}`)))
+        .child(label(t, `· ${this.on ?? here()}${b ? ` · ${b.total} objects` : ""}`)))
       .child(div().truncate().text_size(11).text_color(t.dim).child(via));
   }
 

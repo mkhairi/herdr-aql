@@ -12,6 +12,8 @@ In `<layout>.json`:
      <the tab bar block, with "size": {"weight": 1}>,
      { "id": "aql-toggle", "type": "block", "content": {"mod": "aql", "props": {"role": "toggle"}}, "size": {"px": 88}, "window_drag": true } ] }
    ```
+   Keep the tab bar's own height for the row (46 in a clone of `main`). On Windows, put `aql-toggle`
+   before the tab bar: the tab bar ends with the window's buttons, and close belongs in the corner.
 2. Appended to the children of the row that holds the terminal (beside any other side panel):
    ```json
    { "id": "aql-panel", "type": "column", "hidden": true, "size": {"px": 380}, "min": 320, "max": 640,
@@ -22,5 +24,7 @@ In `~/.config/herdr-app/keys.json` (backup: `keys.json.bak-aql`):
 
 - `global."cmd-shift-a"`: `{"command": "pane.split", "args": {"direction": "right", "mod": "aql"}}`
 - `"layout:<layout>"."cmd-shift-a"`: `{"command": "layout.toggle", "args": {"id": "aql-panel"}}`
+
+On Windows, use `ctrl-shift-a` instead of `cmd-shift-a` in both.
 
 To remove: restore both backups and delete `~/.config/herdr-app/mods/aql`.
