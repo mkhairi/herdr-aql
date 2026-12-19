@@ -1,6 +1,6 @@
 // AQL for Herdr: what AQL knows about the focused agent's project, led by its open handoff.
-// Roles (props.role): "toggle", the tab-bar button; "panel", the layout column; "confirm", a
-// dialog; none, a pane. Views only: the logic lives in scope.js, model.js and aql.js.
+// Roles (props.role): "toggle", the tab-bar button; "dot", no button, only its dot for a tab bar
+// that draws its own; "panel", the layout column; "confirm", a dialog; none, a pane. Views only: the logic lives in scope.js, model.js and aql.js.
 import { View, div, svg } from "gpui-kit";
 import { v_flex, h_flex, InputState, Input } from "gpui-base";
 import { exec, run, spaces, agents, focused, shared, setShared, theme, layout, openOverlay, closeOverlay, nextCommand, readTextFile, home, props as blockProps } from "herdr";
@@ -12,6 +12,8 @@ const PANEL = "aql-panel";
 const POLL = 60 * 1000;
 // An action in a dialog bumps this so the panel and toggle refresh at once.
 const BUMP = "aql.bump.v1";
+// Role "dot" keeps this true while a handoff waits.
+const DOT = "aql.dot.v1";
 const CLAMP = 420;
 const TABS = [["scope", "Scope"], ["search", "Search"], ["decay", "Decay"], ["health", "Health"]];
 
@@ -74,7 +76,7 @@ export default class Aql extends View {
     if (this.role === "confirm") return;
     this.place = null; this.scope = null; this.data = {}; this.error = null; this.at = 0;
     this.loading = false; this.bump = shared(BUMP) ?? 0; this.dot = false;
-    if (this.role === "toggle") {
+    if (this.role === "toggle" || this.role === "dot") {
       cx.timer.every(1000, (cx) => this.tick(cx, true));
       later(cx, (cx) => this.tick(cx, true));
       return;
@@ -136,7 +138,9 @@ export default class Aql extends View {
       this.dot = hasDot(this.data.handoffs?.open);
       if (!dotOnly) await this.refreshTab(cx, aql, P);
     } finally {
-      this.at = Date.now(); this.loading = false; cx.notify();
+      this.at = Date.now(); this.loading = false;
+      if (this.role === "dot" && shared(DOT) !== this.dot) setShared(DOT, this.dot);
+      cx.notify();
     }
   }
 
@@ -205,6 +209,7 @@ export default class Aql extends View {
   render() {
     const t = theme();
     if (this.role === "toggle") return this.renderToggle(t);
+    if (this.role === "dot") return div().size_full().bg(t.chrome);
     if (this.role === "confirm") return this.renderConfirm(t);
     const content = v_flex().flex_1().min_h(0).p(12).gap(10)
       .child(this.header(t))
